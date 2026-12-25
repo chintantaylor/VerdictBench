@@ -1,0 +1,33 @@
+{
+    "run":  "recovery-01",
+    "cases":  [
+                  {
+                      "id":  "partial-restore",
+                      "state":  "finding",
+                      "evidence":  [
+                                       "restore-1"
+                                   ]
+                  },
+                  {
+                      "id":  "full-restore",
+                      "state":  "clear",
+                      "evidence":  [
+                                       "restore-2"
+                                   ]
+                  },
+                  {
+                      "id":  "masking",
+                      "state":  "fixed",
+                      "evidence":  [
+                                       "mask-before",
+                                       "mask-after"
+                                   ]
+                  }
+              ],
+    "sha256":  {
+                   "restore-1":  "4e54603a61ae52c5a724e5922729c959248783467facfa641b1110041a4196ff",
+                   "restore-2":  "d03a882a528b540a84033deae023ad8876810ec37c75cadca091b7426317bad1",
+                   "mask-before":  "5dcb6b67ed11f927ed4f6dbbb72d520160fc907dc7a1049a252831578b0f8d30",
+                   "mask-after":  "335d778a53c3421ed658709c3e2671b1379c0616faf794e5314f4a824c3d4c31"
+               }
+}

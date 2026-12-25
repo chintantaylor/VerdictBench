@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>VerdictBench | Results</title>
+<style>
+body{background:#101c2a;color:#edf3fa;font:16px/1.55 system-ui;margin:6vh auto;padding:0 5%;max-width:1040px}
+h1{font-size:clamp(2rem,5vw,3.5rem);letter-spacing:-.05em;margin:0}small{color:#71e3c5;letter-spacing:.15em}
+p,th{color:#bed0e5}input,select,::file-selector-button{background:#203348;border:1px solid #49617b;color:inherit;border-radius:6px;padding:.65rem;font:inherit;max-width:100%;box-sizing:border-box}
+#stats{display:flex;gap:10px;flex-wrap:wrap;margin:24px 0}#stats div{flex:1;background:#1b3044;padding:16px;border-radius:8px;white-space:nowrap}
+strong{display:block;font-size:2rem}table{border-collapse:collapse;width:100%;text-align:left}
+td,th{padding:14px 12px;border-bottom:1px solid #344b62;overflow-wrap:anywhere}
+[data-status=FAIL]{color:#ff9990}[data-status=PASS]{color:#71e3c5}
+[data-status=INCONCLUSIVE]{color:#ffda81}section{overflow:auto}label{display:inline-block;margin:4px}
+</style>
+<small>VERDICTBENCH / OFFLINE</small><h1>Assessment results</h1>
+<p>Open a VerdictBench JSON result. Files stay in this browser. This viewer does not verify evidence.</p>
+<label>Result <input id="file" type="file" accept=".json"></label>
+<p id="summary" role="status">Waiting for a result file.</p><div id="stats"></div>
+<label>Verdict <select id="filter"><option value="">All verdicts</option></select></label>
+<label>Case ID <input id="search" type="search" placeholder="Find a case"></label>
+<section><table><thead><tr><th>Case</th><th>Verdict</th><th>Expected</th><th>Reported</th><th>Reason</th></tr></thead>
+<tbody id="rows"></tbody></table></section>
+<script>
+const el = id => document.getElementById(id);
+const states = ['FAIL','INCONCLUSIVE','NOT TESTED','PASS'];
+let rows = [], revision = 0;
+function append(parent, tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+for (const status of states) append(el('filter'),'option',status);
+function draw() {
+  el('rows').replaceChildren();
+  const query = el('search').value.toLowerCase();
+  const status = el('filter').value;
+  const selected = rows.filter(r => (!status || status === r.status) && r.id.toLowerCase().includes(query));
+  for (const r of selected.slice(0,500)) {
+    const tr = append(el('rows'),'tr','');
+    append(tr,'td',r.id);
+    append(tr,'td',r.status).dataset.status = r.status;
+    for (const value of [r.expected,r.reported,r.reason]) append(tr,'td',value ?? '—');
+  }
+  if (!selected.length || selected.length > 500) {
+    const note = append(el('rows'),'tr','');
+    append(note,'td',selected.length ? 'First 500 of '+selected.length+'. Refine the filter.' : 'No matches').colSpan = 5;
+  }
+}
+function show(data) {
+  if (!Array.isArray(data.rows) || !data.rows.length || typeof data.run !== 'string' ||
+      !['sha256','references',undefined].includes(data.mode) ||
+      data.rows.some(r => !states.includes(r.status) || typeof r.id !== 'string' ||
+        typeof r.reason !== 'string' || ![r.expected,r.reported].every(v => v === null || typeof v === 'string')) ||
+      new Set(data.rows.map(r => r.id)).size !== data.rows.length) throw Error();
+  const counts = states.map(s => data.rows.filter(r => r.status === s).length);
+  if (states[counts.findIndex(Boolean)] !== data.verdict ||
+      states.some((s,i) => counts[i] !== data.counts[s])) throw Error();
+  rows = data.rows;
+  el('summary').textContent = [data.run,data.verdict,data.mode ?? 'references'].join(' / ');
+  states.forEach((s,i) => {
+    const card = append(el('stats'),'div',s);
+    card.dataset.status = s;
+    append(card,'strong',counts[i]);
+  });
+  draw();
+}
+el('file').onchange = async event => {
+  const ticket = ++revision;
+  rows = [];
+  el('filter').value = el('search').value = '';
+  el('stats').replaceChildren();
+  el('rows').replaceChildren();
+  el('summary').textContent = 'Reading result…';
+  try {
+    const file = event.target.files[0];
+    if (!file || file.size > 16000000) throw Error();
+    const text = await file.text();
+    if (ticket === revision) show(JSON.parse(text));
+  } catch {
+    if (ticket === revision) el('summary').textContent = 'Invalid or inconsistent result, or file exceeds 16 MB.';
+  }
+};
+el('filter').onchange = el('search').oninput = draw;
+</script></html>

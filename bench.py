@@ -1,5 +1,6 @@
 """VerdictBench: offline evaluation of structured security assessment results."""
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -81,37 +82,103 @@ def compare(ref, got):
     return "PASS", "state and evidence IDs match"
 
 
-def evaluate(manifest, report):
-    expected = validate(manifest, True)
+def check_bundle(expected, digests, bundle, run):
+    """Return IDs whose supplied text differs from the reviewer's reference."""
+    ids = [key for case in expected.values() for key in case["evidence"]]
+    if len(set(ids)) != len(ids):
+        raise ValueError("Verified mode requires case-specific evidence IDs")
+    if not isinstance(digests, dict) or set(digests) != set(ids):
+        raise ValueError("Expected one reference digest per evidence ID")
+    if any(not isinstance(h, str) or not re.fullmatch("[0-9a-f]{64}", h)
+           for h in digests.values()):
+        raise ValueError("Invalid SHA-256 digest")
+    if (not isinstance(bundle, dict) or set(bundle) != {"run", "artifacts"}
+            or bundle["run"] != run or not isinstance(bundle["artifacts"], dict)):
+        raise ValueError("Invalid evidence bundle or different run")
+    artifacts = bundle["artifacts"]
+    if not artifacts.keys() <= digests.keys():
+        raise ValueError("Unexpected artifact ID")
+    changed = set()
+    for key, content in artifacts.items():
+        if not isinstance(content, str) or not content.strip():
+            raise ValueError("Expected non-empty artifact text")
+        if hashlib.sha256(content.encode("utf-8")).hexdigest() != digests[key]:
+            changed.add(key)
+    return changed
+
+
+def evaluate(manifest, report, bundle=None):
+    verified = isinstance(manifest, dict) and "sha256" in manifest
+    if verified != (bundle is not None):
+        raise ValueError("Supply both reference sha256 and an evidence bundle")
+    reference = manifest.copy() if verified else manifest
+    if verified:
+        digests = reference.pop("sha256")
+    expected = validate(reference, True)
     observed = validate(report, False)
     if manifest["run"] != report["run"]:
         raise ValueError("Different run IDs")
+    if verified:
+        changed = check_bundle(expected, digests, bundle, manifest["run"])
     rows = []
     for key in sorted(expected.keys() | observed.keys()):
         ref, got = expected.get(key), observed.get(key)
         status, reason = compare(ref, got)
+        if verified and ref and status != "FAIL":
+            required = set(ref["evidence"])
+            if required & changed:
+                status, reason = "FAIL", "artifact digest mismatch"
+            elif status == "PASS" and required - bundle["artifacts"].keys():
+                status, reason = "INCONCLUSIVE", "missing artifact"
+            elif status == "PASS":
+                reason = "state, references and artifact digests match"
         rows.append(dict(id=key, expected=ref["state"] if ref else None,
                          reported=got["state"] if got else None, status=status, reason=reason))
     counts = Counter(row["status"] for row in rows)
-    return dict(run=manifest["run"], verdict=next(s for s in ORDER if counts[s]),
+    return dict(run=manifest["run"], mode="sha256" if verified else "references",
+                verdict=next(s for s in ORDER if counts[s]),
                 expected_cases=len(expected), counts={s: counts[s] for s in ORDER}, rows=rows)
+
+
+def sarif(result):
+    levels = {"PASS": "none", "FAIL": "error", "INCONCLUSIVE": "warning",
+              "NOT TESTED": "note"}
+    items = [
+        {"ruleId": "VB." + row["status"].replace(" ", "_"),
+         "level": levels[row["status"]],
+         "kind": "pass" if row["status"] == "PASS" else "review",
+         "message": {"text": row["id"] + ": " + row["reason"]},
+         "properties": row} for row in result["rows"]
+    ]
+    return {"version": "2.1.0", "runs": [{
+        "tool": {"driver": {"name": "VerdictBench"}},
+        "properties": {k: result[k] for k in ("run", "mode", "verdict", "counts")},
+        "results": items}]}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("report", type=Path)
-    parser.add_argument("--json", action="store_true", help="print a machine-readable result")
+    parser.add_argument("--evidence", type=Path, help="reviewed UTF-8 artifact bundle")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", help="print a machine-readable result")
+    output.add_argument("--sarif", action="store_true", help="export SARIF 2.1.0")
     args = parser.parse_args()
     try:
-        result = evaluate(load(args.manifest), load(args.report))
+        bundle = load(args.evidence) if args.evidence else None
+        if args.evidence and bundle is None:
+            raise ValueError("Invalid null evidence bundle")
+        result = evaluate(load(args.manifest), load(args.report), bundle)
     except (ValueError, OSError, RecursionError) as exc:
         print("Invalid input:", ascii(str(exc)), file=sys.stderr)
         return 2
-    if args.json:
+    if args.sarif:
+        print(json.dumps(sarif(result), indent=2))
+    elif args.json:
         print(json.dumps(result, indent=2))
     else:
-        print("VerdictBench  /", result["run"], "/", result["verdict"])
+        print("VerdictBench  /", result["run"], "/", result["mode"], "/", result["verdict"])
         for row in result["rows"]:
             print("{status:13} {id:20} {reason}".format(**row))
         print("  ".join(f"{k}: {v}" for k, v in result["counts"].items()))

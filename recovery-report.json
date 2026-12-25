@@ -1,0 +1,27 @@
+{
+    "run":  "recovery-01",
+    "results":  [
+                    {
+                        "id":  "partial-restore",
+                        "state":  "finding",
+                        "evidence":  [
+                                         "restore-1"
+                                     ]
+                    },
+                    {
+                        "id":  "full-restore",
+                        "state":  "clear",
+                        "evidence":  [
+                                         "restore-2"
+                                     ]
+                    },
+                    {
+                        "id":  "masking",
+                        "state":  "fixed",
+                        "evidence":  [
+                                         "mask-before",
+                                         "mask-after"
+                                     ]
+                    }
+                ]
+}

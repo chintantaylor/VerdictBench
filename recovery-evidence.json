@@ -1,0 +1,9 @@
+{
+    "run":  "recovery-01",
+    "artifacts":  {
+                      "restore-1":  "Synthetic trial 41: restored 8 of 10 records.",
+                      "restore-2":  "Synthetic trial 42: restored 10 of 10 records.",
+                      "mask-before":  "Synthetic export A: sample field visible.",
+                      "mask-after":  "Synthetic export B: sample field redacted."
+                  }
+}
