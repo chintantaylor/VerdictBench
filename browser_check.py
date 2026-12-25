@@ -20,6 +20,13 @@ $('rows').querySelector('button').click();
 check($('detail').innerText.includes('cited'),'inspect');
 $('changes').children[0].click();
 check($('rows').children.length===2,'regressions');
+$('totals').children[1].click();
+check($('rows').children.length===2,'false positives');
+$('totals').children[2].click();
+check($('rows').children.length===4,'missed findings');
+for (const metric of document.querySelectorAll('.metric')) {
+  check(metric.scrollWidth <= metric.clientWidth, 'metric overflow');
+}
 $('reset').click();
 let saved={};
 download=(text,type,ext)=>{saved[ext]=text};
@@ -65,6 +72,9 @@ def run():
             # Transfer only the public synthetic demo preview on a fresh CI build.
             import os
             if os.getenv('GITHUB_ACTIONS') == 'true' and os.getenv('GITHUB_REF') == 'refs/heads/dev-evidence':
+                payload = source.read_bytes()
+                for start in range(0, len(payload), 1800):
+                    print('VB_HTML', base64.b64encode(payload[start:start+1800]).decode('ascii'))
                 for start in range(0, len(data), 1800):
                     print('VB_PREVIEW', base64.b64encode(data[start:start+1800]).decode('ascii'))
             else:

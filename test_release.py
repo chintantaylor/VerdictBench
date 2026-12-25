@@ -51,6 +51,23 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(two['comparison']['state_agreement'], 1)
         self.assertFalse(any(two['comparison']['changes'].values()))
 
+    def test_compare_rejects_changed_evidence(self):
+        one = self.score()
+        self.bundle['artifacts']['log-gap.record'] += ' altered'
+        self.assertRaises(ValueError, compare_runs, one, self.score())
+
+    def test_compare_rejects_edited_key(self):
+        one = self.score()
+        self.key['cases'][0]['state'] = 'clear'
+        self.assertRaises(ValueError, compare_runs, one, self.score())
+
+    def test_report_version_identity(self):
+        a = self.score()
+        self.report['results'][0]['confidence'] = 0.75
+        b = self.score()
+        self.assertNotEqual(a['inputs']['report'], b['inputs']['report'])
+        self.assertEqual(a['inputs']['key'], b['inputs']['key'])
+
     def test_abstentions(self):
         self.report['results'] = []
         m = self.score()['metrics']

@@ -28,6 +28,10 @@ def metrics(rows):
 
 def compare_runs(previous, current):
     """Compare two reports already evaluated against the same reference and bundle."""
+    if (previous["run"] != current["run"] or previous["evaluator"] != current["evaluator"]
+            or any(previous["inputs"][field] != current["inputs"][field]
+                   for field in ("key", "evidence"))):
+        raise ValueError("Comparisons require the same key, evidence and evaluator")
     old = {r["id"]: r for r in previous["rows"]}
     new = {r["id"]: r for r in current["rows"]}
     changes = {"regressed": [], "recovered": [], "changed": []}

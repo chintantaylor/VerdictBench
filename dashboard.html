@@ -42,7 +42,11 @@ button:disabled{opacity:.55;cursor:default}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;background:var(--blue)}
 .legend i:last-of-type{background:var(--mint)}
 .metric{display:grid;grid-template-columns:86px 1fr 65px;align-items:center;margin:12px 0;gap:8px}
-.metric b{text-align:right;font-weight:600}
+.metric b,.metric small{display:block;text-align:right;font-weight:600}
+.metric small{color:var(--blue);letter-spacing:0;font-size:12px}
+.metric b{color:var(--mint)}
+#totals button{padding:5px 9px;font-size:12px;margin:0 5px 4px 0}
+#totals button[aria-pressed=true]{border-color:var(--mint)}
 meter{display:block;width:100%;height:10px;background:none;border:none}
 meter::-webkit-meter-bar{background:#263143;border:none;height:6px}
 meter::-webkit-meter-optimum-value{background:var(--tone)}
@@ -136,7 +140,8 @@ function draw() {
   $('rows').replaceChildren();
   const query=$('search').value.toLowerCase();
   const filter=$('filter').value;
-  const changes=change ? new Set(result.comparison.changes[change]) : null;
+  const changes=change && result.comparison?.changes[change] ?
+    new Set(result.comparison.changes[change]) : null;
   let all=result.rows;
   if (changes) {
     const ids=new Set(all.map(r=>r.id));
@@ -145,6 +150,7 @@ function draw() {
     })));
   }
   const selected=all.filter(r=>(!changes || changes.has(r.id)) &&
+    (!predicates[change] || predicates[change](r)) &&
     (!filter || r.status===filter) && r.id.toLowerCase().includes(query));
   const start=page*perPage;
   for (const r of selected.slice(start,start+perPage)) {
@@ -164,8 +170,14 @@ function draw() {
   $('next').disabled=start+perPage>=selected.length;
   $('page').textContent=(change ? change+' / ' : '')+selected.length+' matches / page '+(page+1);
   for (const button of $('stats').children) button.setAttribute('aria-pressed',String(button.dataset.status===filter));
-  for (const button of $('changes').children) button.setAttribute('aria-pressed',String(button.dataset.key===change));
+  for (const box of [$('changes'),$('totals')])
+    for (const button of box.children) button.setAttribute('aria-pressed',String(button.dataset.key===change));
 }
+const predicates={
+  'true positives':r=>r.expected==='finding' && r.reported==='finding',
+  'false positives':r=>r.expected!=='finding' && r.reported==='finding',
+  'missed findings':r=>r.expected==='finding' && r.reported!=='finding'
+};
 function reset() {
   page=0;
   change=$('filter').value=$('search').value='';
@@ -215,7 +227,11 @@ function show(data) {
       if(before?.metrics) add(values,'small',pct(before.metrics[key]));
       add(values,'b',pct(m[key]));
     }
-    $('totals').textContent=m.tp+' true positives  /  '+m.fp+' false positives  /  '+m.fn+' missed';
+    for(const [key,count] of Object.entries({'true positives':m.tp,'false positives':m.fp,'missed findings':m.fn})) {
+      const button=add($('totals'),'button',count+' '+key);
+      button.dataset.key=key;
+      button.onclick=()=>{const on=change!==key;reset();change=on?key:'';draw()};
+    }
     add($('signals'),'p',m.unsupported_fixes+' unsupported remediation claims');
     add($('signals'),'p','Brier score '+(m.brier ?? 'n/a')+' on '+m.confidence_samples+' claims (lower is better)');
   } else $('totals').textContent='Legacy result. Re-run the evaluator for metrics.';

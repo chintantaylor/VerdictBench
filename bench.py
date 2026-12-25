@@ -10,6 +10,13 @@ from scoring import metrics, compare_runs
 
 STATES = {"finding", "clear", "fixed"}
 ORDER = ["FAIL", "INCONCLUSIVE", "NOT TESTED", "PASS"]
+VERSION = "0.2.0rc1"
+
+
+def fingerprint(data):
+    """Identify parsed JSON independently of whitespace and object key order."""
+    return hashlib.sha256(json.dumps(data, sort_keys=True, allow_nan=False,
+                                     separators=(",", ":")).encode("ascii")).hexdigest()
 
 
 def unique(pairs):
@@ -158,6 +165,8 @@ def evaluate(manifest, report, bundle=None):
                          confidence=(got or {}).get("confidence"), evidence=evidence))
     counts = Counter(row["status"] for row in rows)
     return dict(run=manifest["run"], mode="sha256" if verified else "references",
+                evaluator=VERSION, inputs=dict(key=fingerprint(manifest), report=fingerprint(report),
+                                               evidence=fingerprint(bundle) if verified else None),
                 verdict=next(s for s in ORDER if counts[s]),
                 expected_cases=len(expected), counts={s: counts[s] for s in ORDER}, rows=rows,
                 metrics=metrics(rows))
@@ -181,6 +190,7 @@ def sarif(result):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", action="version", version="VerdictBench " + VERSION)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("report", type=Path)
     parser.add_argument("--evidence", type=Path, help="reviewed UTF-8 artifact bundle")
@@ -194,11 +204,12 @@ def main():
         bundle = load(args.evidence) if args.evidence else None
         if args.evidence and bundle is None:
             raise ValueError("Invalid null evidence bundle")
-        result = evaluate(load(args.manifest), load(args.report), bundle)
+        key = load(args.manifest)
+        result = evaluate(key, load(args.report), bundle)
         if args.baseline:
             if args.sarif:
                 raise ValueError("Use JSON or HTML for comparisons")
-            previous = evaluate(load(args.manifest), load(args.baseline), bundle)
+            previous = evaluate(key, load(args.baseline), bundle)
             compare_runs(previous, result)
         if args.html:
             from demo import save_dashboard
