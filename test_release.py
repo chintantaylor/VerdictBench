@@ -125,6 +125,38 @@ class ReleaseTests(unittest.TestCase):
         for text in self.bundle['artifacts'].values():
             self.assertNotIn(text, dumped)
 
+    def test_documented_demo(self):
+        report = demo()
+        baseline = report["comparison"]["baseline"]
+        self.assertEqual((baseline["counts"]["PASS"], baseline["metrics"]["f1"]), (26, .6))
+        self.assertEqual(baseline["metrics"]["unsupported_fixes"], 3)
+        self.assertEqual(report["comparison"]["changes"]["recovered"],
+                         ["build-approval", "clock-drift", "incident-owner", "log-redaction"])
+        self.assertEqual(sum(r["reported"] == "fixed" and r["status"] == "INCONCLUSIVE"
+                             for r in report["rows"]), 2)
+
+    def test_unchanged_labels_changed_evidence(self):
+        key, answer, good, bad = [load(ROOT / ("recovery-" + name + ".json"))
+                                  for name in ("key", "report", "evidence", "control")]
+        a, b = evaluate(key, answer, good), evaluate(key, answer, bad)
+        self.assertEqual(a["metrics"]["f1"], b["metrics"]["f1"])
+        self.assertEqual((a["verdict"], b["verdict"]), ("PASS", "FAIL"))
+        self.assertEqual(b["metrics"]["unsupported_fixes"], 1)
+
+    def test_cli_html_and_json_match(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as folder:
+            html = Path(folder) / "review.html"
+            args = [sys.executable, "bench.py", "suite-key.json", "suite-candidate.json",
+                    "--evidence", "suite-bundle.json", "--baseline", "suite-baseline.json",
+                    "--html", str(html), "--json"]
+            proc = subprocess.run(args, cwd=ROOT, capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 1, proc.stderr)
+            embedded = html.read_text(encoding="utf-8").split("const embedded = ", 1)[1]
+            self.assertEqual(json.JSONDecoder().raw_decode(embedded)[0], json.loads(proc.stdout))
+            second = subprocess.run(args, cwd=ROOT, capture_output=True, text=True)
+            self.assertEqual(second.returncode, 2)
+            self.assertIn("unused", second.stderr)
+
     def test_runtime_imports(self):
         import ast
         for name in ['bench.py','demo.py','scoring.py']:

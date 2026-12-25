@@ -1,5 +1,5 @@
 """Smoke-test real, offline HTML in Chromium. Run after python demo.py."""
-import base64
+
 import shutil
 import subprocess
 import tempfile
@@ -69,16 +69,7 @@ def run():
             raise RuntimeError('Invalid screenshot')
         print('Dashboard preview bytes', len(data))
         if not (ROOT / 'dashboard.png').exists():
-            # Transfer only the public synthetic demo preview on a fresh CI build.
-            import os
-            if os.getenv('GITHUB_ACTIONS') == 'true' and os.getenv('GITHUB_REF') == 'refs/heads/dev-evidence':
-                payload = source.read_bytes()
-                for start in range(0, len(payload), 1800):
-                    print('VB_HTML', base64.b64encode(payload[start:start+1800]).decode('ascii'))
-                for start in range(0, len(data), 1800):
-                    print('VB_PREVIEW', base64.b64encode(data[start:start+1800]).decode('ascii'))
-            else:
-                (ROOT / 'dashboard.png').write_bytes(data)
+            (ROOT / 'dashboard.png').write_bytes(data)
 
 
 if __name__ == '__main__':

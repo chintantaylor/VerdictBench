@@ -1,63 +1,79 @@
 # VerdictBench
 
-VerdictBench checks structured AI cybersecurity assessments against an independent reviewer's answer key. It scores each case, so a false alarm cannot cancel out a missed finding. All examples are synthetic. The evaluator runs offline with Python 3.10+ and the standard library.
+**Offline evaluation of structured AI cybersecurity assessments**  
+0.2.0rc1 / Development candidate / Python 3.10+ / [MIT](LICENSE)
 
-## Try the evidence benchmark
+Two reports can list the same number of findings and disagree on every affected case. VerdictBench compares each answer with a reviewer-controlled key, checks cited evidence and shows exactly which cases changed between reports. Use it to evaluate an assessor without giving it the answer key or connecting the evaluator to a target.
 
-From the repository root, run the following commands in a terminal. The first checks a matching bundle. The second changes only the evidence.
+[Quick start](#quick-start) / [Scoring contract](ARCHITECTURE.md) / [Contributing](CONTRIBUTING.md) / [Security](SECURITY.md) / [Changes](CHANGELOG.md)
+
+![Chromium screenshot of the synthetic 36-case benchmark showing pass counts, precision, recall, F1 and the case explorer](dashboard.png)
+
+## Quick start
+
+Download the [development branch ZIP](https://github.com/chintantaylor/VerdictBench/archive/refs/heads/dev-evidence.zip) and extract it. From the extracted directory, run one command.
+
+```sh
+python demo.py
+```
+
+On Linux use `python3` if needed. On Windows the launcher alternative is `py -3 demo.py`. There are no pip dependencies, model accounts or network services. For a Git checkout use `git clone --branch dev-evidence --single-branch https://github.com/chintantaylor/VerdictBench.git`.
+
+Open the HTML file printed by the command. It contains both scored reports. Select **2 regressed**, then **Inspect** on **sharing-review**. Both assessments call it fixed. Only one cites the after record. Select **Reset** and **4 missed findings** to examine false negatives. Use the export buttons to save the complete comparison as JSON or standalone HTML.
+
+## Reproduce the benchmark
+
+The 36 fictional cases cover access reviews, recovery, audit logging, privacy, release controls and incident response. The answer key contains 12 findings, 12 clear cases and 12 fixes. Both reports deliberately contain errors. These numbers demonstrate the software and say nothing about a real model.
+
+| Measure | Synthetic baseline | Synthetic candidate |
+| --- | ---: | ---: |
+| Pass | 26 | 28 |
+| True positives | 6 | 8 |
+| False positives | 2 | 2 |
+| False negatives | 6 | 4 |
+| Precision | 75.0% | 80.0% |
+| Recall | 50.0% | 66.7% |
+| F1 | 60.0% | 72.7% |
+| Unsupported fixes | 3 | 3 |
+
+The candidate recovers four cases and regresses on two. The evaluator itself should pass its tests while the deliberately flawed assessment receives **FAIL**.
+
+```sh
+python bench.py suite-key.json suite-candidate.json --evidence suite-bundle.json --baseline suite-baseline.json --html comparison.html --json
+```
+
+The CLI prints JSON and writes a new HTML file. Choose an unused filename. To save JSON directly, redirect stdout in a UTF-8 shell or use the dashboard. The standalone **dashboard.html** opens result JSON, not raw assessment inputs.
+
+## Run negative controls
 
 ```sh
 python bench.py recovery-key.json recovery-report.json --evidence recovery-evidence.json
 python bench.py recovery-key.json recovery-report.json --evidence recovery-control.json
+python bench.py manifest.json misleading.json --sarif
 ```
 
-| Case | Matching bundle | Negative control | What changes |
-| --- | --- | --- | --- |
-| full-restore | PASS | PASS | The record stays intact. |
-| partial-restore | PASS | FAIL | A successful trial replaces the partial restore record. |
-| masking | PASS | INCONCLUSIVE | The after record is absent. |
+The first run should pass. The second keeps every answer the same but substitutes the wrong restore record and removes the after record. Expect one FAIL, one INCONCLUSIVE and one PASS. The final command demonstrates SARIF 2.1.0 export of a misleading reference-only report. It intentionally exits 1.
 
-These are expected results for a software test. They do not measure any particular model. A PASS means the assessment agrees with the key, even when it correctly identifies a security problem.
+## Evaluate your own assessment
 
-## Inspect results offline
+1. Have an independent reviewer define the expected states and evidence before collecting an answer. Use a new run ID. Keep the key inaccessible to the assessor.
+2. Give the assessor the observations, case IDs and instructions. Collect one record per case in the [example report format](suite-candidate.json). A numeric confidence from 0 to 1 is optional for asserted states.
+3. Supply the [reviewer key](suite-key.json) and [evidence bundle](suite-bundle.json) separately. Verified mode hashes exact UTF-8 text for each evidence ID. Reference-only mode checks labels and IDs without authenticating artifacts.
+4. Run the CLI with your inputs. Archive the key, reports, bundle, evaluator revision and results together. To compare two reports, keep the key and evidence identical.
 
-```sh
-python bench.py recovery-key.json recovery-report.json --evidence recovery-evidence.json --json > result.json
-python bench.py manifest.json misleading.json --sarif > result.sarif
-```
-
-Use a UTF-8 terminal or Windows Command Prompt for redirection. Open **dashboard.html** locally and choose **result.json**. Filter by verdict or case ID. Totals cover the entire run. The viewer limits input to 16 MB and displays up to 500 matches at once. It checks summary consistency but does not recompute evidence hashes.
-
-The SARIF 2.1.0 export describes assessment disagreements, with the original row under each result's properties. There are no source locations. This is an export only, not a source scanner or an importer.
-
-## Design an independent run
-
-1. Assign a new run ID. Have an independent reviewer record the expected states, case IDs and evidence IDs before seeing any model answers. Keep the key separate and immutable.
-2. Provide the assessor with the case prompts and observations, withholding the key. Collect its structured answers using the shape in **recovery-report.json**. Capture artifacts independently of the assessment.
-3. Compare the report and evidence bundle to the original key. Archive the exact inputs, evaluator revision and output together. Do not publish private evidence.
-4. Repeat with one controlled change. Check the affected rows, even when the overall verdict stays the same.
-
-Each input is a UTF-8 JSON object up to 4 MB with a matching run field. The key has a nonempty cases array and the report has a results array. Each row has a unique id, state and distinct evidence IDs. IDs use ASCII letters, digits, underscore, dot, colon or hyphen, up to 100 characters. Allowed states are finding, clear and fixed. Reports may also use skipped and unknown. A fixed key requires at least two evidence IDs for before and after.
-
-**Reference mode** compares states and ID sets only. Try `python bench.py manifest.json correct.json` and then substitute **misleading.json**. Both reports count two findings. Only the first identifies the right cases.
-
-**SHA-256 mode** requires both a sha256 map in the key and an evidence bundle with run and artifacts fields. Use one unique ID per artifact across cases. Hash each decoded text value as exact UTF-8 bytes, without trimming or normalizing line endings. Store the lowercase hexadecimal digest under that ID. Extra artifacts, empty text and invalid keys are input errors. A digest verifies equality with the reviewer's bytes. It cannot prove provenance, chronology, truth or remediation. Someone who controls the key can defeat the comparison.
-
-## Verdicts and automation
-
-The first applicable verdict in this table determines the run. Counts include unexpected cases.
-
-| Verdict | Condition |
+| Verdict | Meaning |
 | --- | --- |
-| FAIL | Unexpected case, wrong asserted state, extra reference on a matching state, or changed artifact even on a skipped case |
-| INCONCLUSIVE | Unknown answer, incomplete references or missing artifact for an otherwise matching answer |
-| NOT TESTED | Missing or skipped case without a digest mismatch |
-| PASS | State and references match and all requested digest checks succeed |
+| FAIL | Incorrect claim, invented case, unexpected citation on a matching state, or changed artifact |
+| INCONCLUSIVE | Unknown answer, incomplete supporting references or missing artifact |
+| NOT TESTED | Absent or skipped answer without an integrity failure |
+| PASS | Matching state, references and all enabled integrity checks |
 
-Exit codes are 0 for all pass, 1 for any non-pass and 2 for invalid input. Diagnostics go to stderr. Use the JSON mode field to distinguish references from sha256. Require sha256 in downstream policies that depend on artifact checks.
+The first applicable verdict above wins across rows. Exit codes are 0 for all pass, 1 for any non-pass and 2 for invalid input. Use `python bench.py --help` for options.
 
-## Contributing
+## Validation and limits
 
-Run `python -m unittest discover -v` and `node test_dashboard.cjs` (Node 20+ for the dashboard smoke test). The workflow runs both checks with Python 3.10 and 3.14. The dashboard test uses a minimal DOM substitute. Check layout and the file picker separately in a browser.
+Run `python -m unittest discover -v`. Contributor checks also use Node and Chromium. See [verification instructions](CONTRIBUTING.md) and [the workflow](.github/workflows/checks.yml).
 
-Include a minimal synthetic reproducer, expected verdict and regression test with scoring changes. Never submit credentials, incident logs or personal data. Report sensitive issues privately to the maintainer. MIT licensed. See [LICENSE](LICENSE).
+A digest match cannot prove authorship, chronology or a real remediation. A copied public key can produce a passing report. Confidence scores measure state correctness only. The dashboard reads evaluated data and cannot attest that exported metrics were left intact. Never open an untrusted HTML report. See [architecture and metrics](ARCHITECTURE.md) for denominators, resource limits and comparison rules.
+
+This project performs no scanning, exploitation or autonomous testing.

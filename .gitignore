@@ -6,3 +6,7 @@ __pycache__/
 .pytest_cache/
 node_modules/
 VerdictBench-*.zip
+demo-results*.html
+result.json
+result.sarif
+*.part
