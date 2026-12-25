@@ -4,9 +4,11 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest]
         python: ["3.10", "3.14"]
     steps:
       - uses: actions/checkout@v6
@@ -16,4 +18,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -v
+      - run: python demo.py
       - run: node test_dashboard.cjs
+      - if: matrix.os == 'ubuntu-latest' && matrix.python == '3.14'
+        run: python browser_check.py
