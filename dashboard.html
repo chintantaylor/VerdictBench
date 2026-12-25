@@ -1,86 +1,274 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
-<title>VerdictBench | Results</title>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>VerdictBench | Assessment review</title>
 <style>
-body{background:#101c2a;color:#edf3fa;font:16px/1.55 system-ui;margin:6vh auto;padding:0 5%;max-width:1040px}
-h1{font-size:clamp(2rem,5vw,3.5rem);letter-spacing:-.05em;margin:0}small{color:#71e3c5;letter-spacing:.15em}
-p,th{color:#bed0e5}input,select,::file-selector-button{background:#203348;border:1px solid #49617b;color:inherit;border-radius:6px;padding:.65rem;font:inherit;max-width:100%;box-sizing:border-box}
-#stats{display:flex;gap:10px;flex-wrap:wrap;margin:24px 0}#stats div{flex:1;background:#1b3044;padding:16px;border-radius:8px;white-space:nowrap}
-strong{display:block;font-size:2rem}table{border-collapse:collapse;width:100%;text-align:left}
-td,th{padding:14px 12px;border-bottom:1px solid #344b62;overflow-wrap:anywhere}
-[data-status=FAIL]{color:#ff9990}[data-status=PASS]{color:#71e3c5}
-[data-status=INCONCLUSIVE]{color:#ffda81}section{overflow:auto}label{display:inline-block;margin:4px}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0a0e15;--panel:#121923;--line:#293345;--dim:#a4b3c8;--ink:#f1f5fc;--mint:#56e1bc;--pink:#ff8294;--gold:#f4c66c;--blue:#92acff}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,main{max-width:1320px;margin:auto;padding:0 4%}
+nav{border-bottom:1px solid var(--line);background:#0e141e}
+header,.flex,.tools,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{min-height:72px;padding-block:12px}
+.brand{font-size:19px;letter-spacing:-.7px;font-weight:730;margin-right:auto}
+.brand b{background:var(--mint);color:#082921;padding:4px 8px;border-radius:7px;margin-right:9px}
+small,.label{font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:1.3px;color:var(--dim)}
+main{padding-block:30px 60px}
+h1{font-size:clamp(27px,4vw,38px);line-height:1.2;margin:6px 0;letter-spacing:-1.3px}
+h2{font-size:16px;margin:0 0 12px}
+p{margin:4px 0;color:var(--dim)}
+button,input,select,.pick{background:#1b2636;color:var(--ink);font:inherit;padding:9px 13px;border-radius:7px;border:1px solid #36445a;cursor:pointer;max-width:100%}
+button:hover,.pick:hover,button[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+button:disabled{opacity:.55;cursor:default}
+.pick{color:#07342a;background:var(--mint);font-weight:700;border:0}
+.pick:hover{color:#03261c;background:#8cf3d8}
+:focus-visible,.pick:focus-within{outline:3px solid var(--blue);outline-offset:3px}
+#file{width:1px;height:1px;position:absolute;opacity:0;padding:0}
+.flex{justify-content:space-between}
+#summary{overflow-wrap:anywhere;font:13px/1.7 ui-monospace,monospace;color:var(--dim)}
+#stats,.panels{display:grid;gap:16px;grid-template-columns:repeat(4,minmax(0,1fr));margin:22px 0 16px}
+.panel,#stats button{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:20px;text-align:left;min-width:0}
+#stats button:hover,#stats button[aria-pressed=true]{border-color:currentColor}
+#stats strong{display:block;font-size:34px;font-weight:630;letter-spacing:-1px}
+#stats span{font-size:12px;color:var(--dim)}
+[data-status=PASS],.mint{color:var(--mint)}
+[data-status=FAIL]{color:var(--pink)}
+[data-status=INCONCLUSIVE]{color:var(--gold)}
+[data-status="NOT TESTED"]{color:var(--blue)}
+.panels{grid-template-columns:1.45fr 1fr;margin-top:0}
+.legend{font-size:12px;color:var(--dim)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;background:var(--blue)}
+.legend i:last-of-type{background:var(--mint)}
+.metric{display:grid;grid-template-columns:86px 1fr 65px;align-items:center;margin:12px 0;gap:8px}
+.metric b{text-align:right;font-weight:600}
+meter{display:block;width:100%;height:10px;background:none;border:none}
+meter::-webkit-meter-bar{background:#263143;border:none;height:6px}
+meter::-webkit-meter-optimum-value{background:var(--tone)}
+meter::-moz-meter-bar{background:var(--tone)}
+#changes button{font-size:13px;margin:9px 6px 6px 0}
+#cases{padding:0;overflow:hidden}
+.tools{padding:18px}
+.tools h2{margin:0 auto 0 0}
+input[type=search]{cursor:text;width:200px}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}
+th,td{padding:12px 18px;border-top:1px solid var(--line)}
+th{background:#161f2b;font-size:11px;letter-spacing:1px;color:var(--dim);text-transform:uppercase}
+td:first-child{font:13px ui-monospace,monospace}
+td button{padding:4px 10px;font-size:13px}
+#detail{overflow-wrap:anywhere;border-top:1px solid var(--line);padding:18px;background:#182231}
+#detail:empty{display:none}
+#foot{padding:15px 18px;color:var(--dim)}
+@media(max-width:800px){.panels{grid-template-columns:1fr}#stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.panel,#stats button{padding:13px}header .brand{width:100%}.tools h2{width:100%}header{gap:6px}header button,.pick{padding:9px;font-size:13px}.metric{grid-template-columns:71px 1fr 56px}}
 </style>
-<small>VERDICTBENCH / OFFLINE</small><h1>Assessment results</h1>
-<p>Open a VerdictBench JSON result. Files stay in this browser. This viewer does not verify evidence.</p>
-<label>Result <input id="file" type="file" accept=".json"></label>
-<p id="summary" role="status">Waiting for a result file.</p><div id="stats"></div>
-<label>Verdict <select id="filter"><option value="">All verdicts</option></select></label>
-<label>Case ID <input id="search" type="search" placeholder="Find a case"></label>
-<section><table><thead><tr><th>Case</th><th>Verdict</th><th>Expected</th><th>Reported</th><th>Reason</th></tr></thead>
-<tbody id="rows"></tbody></table></section>
+<nav aria-label="File controls"><header>
+<div class="brand"><b>V</b>VerdictBench</div>
+<label class="pick">Open result<input type="file" id="file" accept=".json"></label>
+<button id="json" disabled>Export JSON</button><button id="html" disabled>Export HTML</button>
+</header></nav>
+<main>
+<small class="mint" id="mode">Local review / Offline</small>
+<h1>Assessment overview</h1>
+<div id="summary" role="status">Open a JSON result or run python demo.py for a synthetic comparison.</div>
+<div id="stats"></div>
+<div class="panels">
+<section class="panel"><div class="flex"><h2>Finding detection</h2><div class="legend" id="legend"></div></div>
+<div id="bars"></div><p id="totals">Select a result to view metrics.</p></section>
+<section class="panel"><h2>Review signals</h2><div id="signals"></div><div id="changes"></div><p id="agreement"></p></section>
+</div>
+<section class="panel" id="cases"><div class="tools"><h2>Case explorer</h2>
+<select aria-label="Verdict" id="filter"><option value="">All verdicts</option><option>PASS</option><option>FAIL</option><option>INCONCLUSIVE</option><option>NOT TESTED</option></select>
+<input aria-label="Search case IDs" type="search" id="search" placeholder="Search case ID">
+<button id="reset">Reset</button></div>
+<div id="detail" tabindex="-1" aria-live="polite"></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Case results">
+<table><thead><tr><th>Case ID</th><th>Verdict</th><th>Baseline</th><th>Expected</th><th>Reported</th><th>Confidence</th><th>Evidence</th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+<div class="flex" id="foot"><span id="page" role="status"></span><div><button id="prev">Previous</button> <button id="next">Next</button></div></div>
+</section>
+<p>Calculated by the CLI. The viewer checks totals and displays recorded integrity results. Exports include the full run, without raw artifacts.</p>
+</main>
 <script>
-const el = id => document.getElementById(id);
-const states = ['FAIL','INCONCLUSIVE','NOT TESTED','PASS'];
-let rows = [], revision = 0;
-function append(parent, tag, text) {
+'use strict';
+const $ = id => document.getElementById(id);
+const embedded = /*DATA*/null;
+const states = ['PASS','FAIL','INCONCLUSIVE','NOT TESTED'];
+const pct = n => Number.isFinite(n) ? (100*n).toFixed(1)+'%' : 'n/a';
+const perPage = 20;
+let result, previous, change = '', page = 0, ticket = 0;
+function add(parent, tag, text='') {
   const node = document.createElement(tag);
   node.textContent = text;
   parent.append(node);
   return node;
 }
-for (const status of states) append(el('filter'),'option',status);
-function draw() {
-  el('rows').replaceChildren();
-  const query = el('search').value.toLowerCase();
-  const status = el('filter').value;
-  const selected = rows.filter(r => (!status || status === r.status) && r.id.toLowerCase().includes(query));
-  for (const r of selected.slice(0,500)) {
-    const tr = append(el('rows'),'tr','');
-    append(tr,'td',r.id);
-    append(tr,'td',r.status).dataset.status = r.status;
-    for (const value of [r.expected,r.reported,r.reason]) append(tr,'td',value ?? '—');
-  }
-  if (!selected.length || selected.length > 500) {
-    const note = append(el('rows'),'tr','');
-    append(note,'td',selected.length ? 'First 500 of '+selected.length+'. Refine the filter.' : 'No matches').colSpan = 5;
-  }
+function validate(data) {
+  const rows = data.rows;
+  if (!Array.isArray(rows) || !rows.length || rows.length > 10000 ||
+      typeof data.run !== 'string' || !['sha256','references',undefined].includes(data.mode) ||
+      new Set(rows.map(r=>r.id)).size !== rows.length ||
+      rows.some(r=>typeof r.id !== 'string' || !states.includes(r.status) ||
+        typeof r.reason !== 'string' || ![r.expected,r.reported].every(x=>x===null || typeof x==='string') ||
+        (r.evidence !== undefined && (!Array.isArray(r.evidence) ||
+         r.evidence.some(e=>typeof e.id !== 'string' || typeof e.integrity !== 'string')))) ||
+      states.some(s=>rows.filter(r=>r.status===s).length !== data.counts[s]) ||
+      ['FAIL','INCONCLUSIVE','NOT TESTED','PASS'].find(s=>data.counts[s]) !== data.verdict) throw Error();
 }
-function show(data) {
-  if (!Array.isArray(data.rows) || !data.rows.length || typeof data.run !== 'string' ||
-      !['sha256','references',undefined].includes(data.mode) ||
-      data.rows.some(r => !states.includes(r.status) || typeof r.id !== 'string' ||
-        typeof r.reason !== 'string' || ![r.expected,r.reported].every(v => v === null || typeof v === 'string')) ||
-      new Set(data.rows.map(r => r.id)).size !== data.rows.length) throw Error();
-  const counts = states.map(s => data.rows.filter(r => r.status === s).length);
-  if (states[counts.findIndex(Boolean)] !== data.verdict ||
-      states.some((s,i) => counts[i] !== data.counts[s])) throw Error();
-  rows = data.rows;
-  el('summary').textContent = [data.run,data.verdict,data.mode ?? 'references'].join(' / ');
-  states.forEach((s,i) => {
-    const card = append(el('stats'),'div',s);
-    card.dataset.status = s;
-    append(card,'strong',counts[i]);
-  });
+function inspect(r) {
+  const box=$('detail');
+  box.replaceChildren();
+  add(box,'h2',r.id+' / '+r.status);
+  add(box,'p',r.reason);
+  const baseline=previous.get(r.id);
+  if (baseline) add(box,'p','Baseline: '+baseline.reason);
+  for (const e of r.evidence || []) {
+    add(box,'div',[e.id,e.required?'required':'extra',e.cited?'cited':'uncited',e.integrity].join('  /  '));
+  }
+  if (!r.evidence?.length) add(box,'p','No evidence details were exported.');
+  add(box,'button','Close').onclick=()=>{box.replaceChildren();$('filter').focus()};
+  box.focus();
+}
+function draw() {
+  if (!result) return;
+  $('detail').replaceChildren();
+  $('rows').replaceChildren();
+  const query=$('search').value.toLowerCase();
+  const filter=$('filter').value;
+  const changes=change ? new Set(result.comparison.changes[change]) : null;
+  let all=result.rows;
+  if (changes) {
+    const ids=new Set(all.map(r=>r.id));
+    all=all.concat([...previous.values()].filter(r=>!ids.has(r.id)).map(r=>({
+      id:r.id,status:'REMOVED',reason:'Unexpected baseline case no longer reported'
+    })));
+  }
+  const selected=all.filter(r=>(!changes || changes.has(r.id)) &&
+    (!filter || r.status===filter) && r.id.toLowerCase().includes(query));
+  const start=page*perPage;
+  for (const r of selected.slice(start,start+perPage)) {
+    const tr=add($('rows'),'tr');
+    add(tr,'td',r.id);
+    add(tr,'td',r.status).dataset.status=r.status;
+    add(tr,'td',previous.get(r.id)?.status ?? '-');
+    add(tr,'td',r.expected ?? '-');
+    add(tr,'td',r.reported ?? '-');
+    add(tr,'td',pct(r.confidence));
+    const btn=add(add(tr,'td'),'button','Inspect');
+    btn.setAttribute('aria-label','Inspect '+r.id);
+    btn.onclick=()=>inspect(r);
+  }
+  if (!selected.length) add(add($('rows'),'tr'),'td','No matches').colSpan=7;
+  $('prev').disabled=!page;
+  $('next').disabled=start+perPage>=selected.length;
+  $('page').textContent=(change ? change+' / ' : '')+selected.length+' matches / page '+(page+1);
+  for (const button of $('stats').children) button.setAttribute('aria-pressed',String(button.dataset.status===filter));
+  for (const button of $('changes').children) button.setAttribute('aria-pressed',String(button.dataset.key===change));
+}
+function reset() {
+  page=0;
+  change=$('filter').value=$('search').value='';
   draw();
 }
-el('file').onchange = async event => {
-  const ticket = ++revision;
-  rows = [];
-  el('filter').value = el('search').value = '';
-  el('stats').replaceChildren();
-  el('rows').replaceChildren();
-  el('summary').textContent = 'Reading result…';
+function show(data) {
+  validate(data);
+  const comp=data.comparison, before=comp?.baseline;
+  if (comp) {
+    validate(before);
+    if (before.run!==data.run || before.mode!==data.mode ||
+        ['regressed','recovered','changed'].some(k=>!Array.isArray(comp.changes[k]))) throw Error();
+  }
+  clear();
+  result=data;
+  previous=new Map((before?.rows || []).map(r=>[r.id,r]));
+  $('mode').textContent=(data.synthetic?'Synthetic demonstration':'Local review')+' / '+(data.mode || 'references');
+  $('summary').textContent=[data.run,data.verdict,data.rows.length+' evaluated rows'].join('   /   ');
+  for (const s of states) {
+    const card=add($('stats'),'button',s);
+    card.dataset.status=s;
+    add(card,'strong',data.counts[s]);
+    add(card,'span',before?'Baseline '+before.counts[s]:pct(data.counts[s]/data.rows.length));
+    card.onclick=()=>{const on=$('filter').value!==s;reset();$('filter').value=on?s:'';draw()};
+  }
+  const m=data.metrics;
+  if (m) {
+    const versions=before?.metrics ? [['Baseline',before.metrics,'var(--blue)']] : [];
+    versions.push(['Current',m,'var(--mint)']);
+    for (const [label] of versions) {
+      add($('legend'),'i');add($('legend'),'span',label);
+    }
+    for (const key of ['precision','recall','f1','coverage']) {
+      const line=add($('bars'),'div',key==='f1'?'F1':key[0].toUpperCase()+key.slice(1));
+      line.className='metric';
+      const stack=add(line,'div');
+      for (const [label,values,color] of versions) {
+        const value=values[key];
+        if (!Number.isFinite(value)) {add(stack,'small',label+' n/a');continue}
+        const bar=add(stack,'meter');
+        bar.value=value;
+        bar.style.setProperty('--tone',color);
+        bar.title=label+' '+key+' '+pct(value);
+        bar.setAttribute('aria-label',bar.title);
+      }
+      const values=add(line,'div');
+      if(before?.metrics) add(values,'small',pct(before.metrics[key]));
+      add(values,'b',pct(m[key]));
+    }
+    $('totals').textContent=m.tp+' true positives  /  '+m.fp+' false positives  /  '+m.fn+' missed';
+    add($('signals'),'p',m.unsupported_fixes+' unsupported remediation claims');
+    add($('signals'),'p','Brier score '+(m.brier ?? 'n/a')+' on '+m.confidence_samples+' claims (lower is better)');
+  } else $('totals').textContent='Legacy result. Re-run the evaluator for metrics.';
+  if(comp) {
+    for (const k of ['regressed','recovered','changed']) {
+      const btn=add($('changes'),'button',comp.changes[k].length+' '+k);
+      btn.dataset.key=k;
+      btn.onclick=()=>{const on=change!==k;reset();change=on?k:'';draw()};
+    }
+    $('agreement').textContent=pct(comp.state_agreement)+' state agreement with baseline';
+  }
+  $('json').disabled=$('html').disabled=false;
+  reset();
+}
+function clear() {
+  result=null;
+  for (const key of ['detail','rows','stats','bars','signals','legend','changes','agreement','page','totals']) $(key).replaceChildren();
+  $('mode').textContent='Local review / Offline';
+  $('json').disabled=$('html').disabled=$('prev').disabled=$('next').disabled=true;
+}
+$('file').onchange=async e=>{
+  const id=++ticket;
+  clear();
+  $('summary').textContent='Opening result...';
   try {
-    const file = event.target.files[0];
-    if (!file || file.size > 16000000) throw Error();
-    const text = await file.text();
-    if (ticket === revision) show(JSON.parse(text));
+    const file=e.target.files[0];
+    if (!file || file.size>32000000) throw Error();
+    const text=await file.text();
+    if(id===ticket) show(JSON.parse(text));
   } catch {
-    if (ticket === revision) el('summary').textContent = 'Invalid or inconsistent result, or file exceeds 16 MB.';
+    if(id===ticket){clear();$('summary').textContent='Invalid result, inconsistent totals or file exceeds 32 MB.'}
   }
 };
-el('filter').onchange = el('search').oninput = draw;
+$('reset').onclick=reset;
+$('search').oninput=$('filter').onchange=()=>{page=0;draw()};
+$('prev').onclick=()=>{page--;draw()};
+$('next').onclick=()=>{page++;draw()};
+function download(content,type,ext) {
+  const link=document.createElement('a');
+  link.download='verdictbench.'+ext;
+  link.href=URL.createObjectURL(new Blob([content],{type}));
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+$('json').onclick=()=>download(JSON.stringify(result,null,2),'application/json','json');
+$('html').onclick=()=>{
+  const doc=document.documentElement.cloneNode(true);
+  for(const id of ['stats','detail','rows','bars','signals','legend','changes','agreement','summary','page','totals'])
+    doc.querySelector('#'+id).replaceChildren();
+  const script=doc.querySelector('script');
+  const value=JSON.stringify(result).replace(/</g,'\\u003c');
+  script.textContent=script.textContent.replace(/^const embedded = .*;$/m,()=> 'const embedded = '+value+';');
+  download('<!doctype html>'+doc.outerHTML,'text/html','html');
+};
+if(embedded) show(embedded);
 </script></html>

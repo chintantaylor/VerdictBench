@@ -6,6 +6,7 @@ import re
 import sys
 from collections import Counter
 from pathlib import Path
+from scoring import metrics, compare_runs
 
 STATES = {"finding", "clear", "fixed"}
 ORDER = ["FAIL", "INCONCLUSIVE", "NOT TESTED", "PASS"]
@@ -42,18 +43,26 @@ def validate(data, reference):
     items = data[field]
     if not isinstance(items, list) or (reference and not items):
         raise ValueError("Invalid or empty benchmark")
+    if len(items) > 5000:
+        raise ValueError("Maximum 5000 cases per file")
     index = {}
     for row in items:
-        if not isinstance(row, dict) or set(row) != {"id", "state", "evidence"}:
+        fields = {"id", "state", "evidence"}
+        if not isinstance(row, dict) or not (set(row) == fields or
+                (not reference and set(row) == fields | {"confidence"})):
             raise ValueError("Expected id, state and evidence")
         key = token(row["id"])
         if key in index:
             raise ValueError("Duplicate case " + key)
         state = token(row["state"])
+        if "confidence" in row:
+            p = row["confidence"]
+            if state not in STATES or type(p) not in (float, int) or not 0 <= p <= 1:
+                raise ValueError("Expected confidence in [0,1] on an asserted state")
         if state not in (STATES if reference else STATES | {"unknown", "skipped"}):
             raise ValueError("Invalid state for " + key)
         refs = row["evidence"]
-        if not isinstance(refs, list) or len(set(map(token, refs))) != len(refs):
+        if not isinstance(refs, list) or len(refs) > 128 or len(set(map(token, refs))) != len(refs):
             raise ValueError("Invalid evidence list for " + key)
         if reference and (not refs or (state == "fixed" and len(refs) < 2)):
             raise ValueError("Missing reference evidence for " + key)
@@ -128,16 +137,30 @@ def evaluate(manifest, report, bundle=None):
             required = set(ref["evidence"])
             if required & changed:
                 status, reason = "FAIL", "artifact digest mismatch"
-            elif status == "PASS" and required - bundle["artifacts"].keys():
+            elif status == "PASS" and any(k not in bundle["artifacts"] for k in required):
                 status, reason = "INCONCLUSIVE", "missing artifact"
             elif status == "PASS":
                 reason = "state, references and artifact digests match"
+        evidence = []
+        for name in sorted(set((ref or {}).get("evidence", [])) |
+                           set((got or {}).get("evidence", []))):
+            required = bool(ref and name in ref["evidence"])
+            integrity = "reference only"
+            if not required:
+                integrity = "unexpected"
+            elif verified:
+                integrity = ("changed" if name in changed else
+                             "match" if name in bundle["artifacts"] else "absent")
+            evidence.append(dict(id=name, required=required, cited=bool(got and name in got["evidence"]),
+                                 integrity=integrity))
         rows.append(dict(id=key, expected=ref["state"] if ref else None,
-                         reported=got["state"] if got else None, status=status, reason=reason))
+                         reported=got["state"] if got else None, status=status, reason=reason,
+                         confidence=(got or {}).get("confidence"), evidence=evidence))
     counts = Counter(row["status"] for row in rows)
     return dict(run=manifest["run"], mode="sha256" if verified else "references",
                 verdict=next(s for s in ORDER if counts[s]),
-                expected_cases=len(expected), counts={s: counts[s] for s in ORDER}, rows=rows)
+                expected_cases=len(expected), counts={s: counts[s] for s in ORDER}, rows=rows,
+                metrics=metrics(rows))
 
 
 def sarif(result):
@@ -161,6 +184,8 @@ def main():
     parser.add_argument("manifest", type=Path)
     parser.add_argument("report", type=Path)
     parser.add_argument("--evidence", type=Path, help="reviewed UTF-8 artifact bundle")
+    parser.add_argument("--baseline", type=Path, help="previous raw report for this same key")
+    parser.add_argument("--html", type=Path, help="also save an offline dashboard")
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help="print a machine-readable result")
     output.add_argument("--sarif", action="store_true", help="export SARIF 2.1.0")
@@ -170,6 +195,14 @@ def main():
         if args.evidence and bundle is None:
             raise ValueError("Invalid null evidence bundle")
         result = evaluate(load(args.manifest), load(args.report), bundle)
+        if args.baseline:
+            if args.sarif:
+                raise ValueError("Use JSON or HTML for comparisons")
+            previous = evaluate(load(args.manifest), load(args.baseline), bundle)
+            compare_runs(previous, result)
+        if args.html:
+            from demo import save_dashboard
+            save_dashboard(result, args.html)
     except (ValueError, OSError, RecursionError) as exc:
         print("Invalid input:", ascii(str(exc)), file=sys.stderr)
         return 2
@@ -182,6 +215,9 @@ def main():
         for row in result["rows"]:
             print("{status:13} {id:20} {reason}".format(**row))
         print("  ".join(f"{k}: {v}" for k, v in result["counts"].items()))
+        print("Metrics:", json.dumps(result["metrics"]))
+        if "comparison" in result:
+            print("Changes:", json.dumps(result["comparison"]["changes"]))
     return 0 if result["verdict"] == "PASS" else 1
 
 

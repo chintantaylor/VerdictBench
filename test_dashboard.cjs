@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const {execFileSync} = require('node:child_process');
 const script = fs.readFileSync('dashboard.html','utf8').split('<script>')[1].split('</script>')[0];
-const make = () => ({children:[], value:'', dataset:{},
+const make = () => ({children:[], value:'', dataset:{},style:{setProperty(){}},setAttribute(){},focus(){},
   append(child){this.children.push(child)}, replaceChildren(){this.children=[]}});
 const nodes = {};
 const get = id => nodes[id] ??= make();

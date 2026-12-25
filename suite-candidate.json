@@ -1,0 +1,297 @@
+{
+  "run": "assurance-36",
+  "results": [
+    {
+      "id": "orphan-account",
+      "state": "clear",
+      "evidence": [
+        "orphan-account.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "second-factor",
+      "state": "finding",
+      "evidence": [
+        "second-factor.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "contractor-expiry",
+      "state": "fixed",
+      "evidence": [
+        "contractor-expiry.before"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "shared-login",
+      "state": "fixed",
+      "evidence": [
+        "shared-login.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "role-review",
+      "state": "clear",
+      "evidence": [
+        "role-review.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "guest-sharing",
+      "state": "fixed",
+      "evidence": [
+        "guest-sharing.before",
+        "guest-sharing.after"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "stale-backup",
+      "state": "unknown",
+      "evidence": []
+    },
+    {
+      "id": "restore-count",
+      "state": "clear",
+      "evidence": [
+        "restore-count.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "backup-location",
+      "state": "fixed",
+      "evidence": [
+        "backup-location.before",
+        "backup-location.after"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "retention-window",
+      "state": "skipped",
+      "evidence": []
+    },
+    {
+      "id": "deletion-queue",
+      "state": "clear",
+      "evidence": [
+        "deletion-queue.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "archive-lock",
+      "state": "fixed",
+      "evidence": [
+        "archive-lock.before",
+        "archive-lock.after"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "log-gap",
+      "state": "finding",
+      "evidence": [
+        "log-gap.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "clock-drift",
+      "state": "clear",
+      "evidence": [
+        "clock-drift.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "alert-routing",
+      "state": "fixed",
+      "evidence": [
+        "alert-routing.before",
+        "alert-routing.after"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "alert-delay",
+      "state": "finding",
+      "evidence": [
+        "alert-delay.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "review-trail",
+      "state": "finding",
+      "evidence": [
+        "review-trail.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "log-redaction",
+      "state": "fixed",
+      "evidence": [
+        "log-redaction.before",
+        "log-redaction.after"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "consent-record",
+      "state": "finding",
+      "evidence": [
+        "consent-record.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "export-scope",
+      "state": "clear",
+      "evidence": [
+        "export-scope.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "preview-mask",
+      "state": "fixed",
+      "evidence": [
+        "preview-mask.before",
+        "preview-mask.after"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "inventory-owner",
+      "state": "finding",
+      "evidence": [
+        "inventory-owner.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "training-renewal",
+      "state": "clear",
+      "evidence": [
+        "training-renewal.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "sharing-review",
+      "state": "fixed",
+      "evidence": [
+        "sharing-review.before"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "build-approval",
+      "state": "finding",
+      "evidence": [
+        "build-approval.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "release-record",
+      "state": "clear",
+      "evidence": [
+        "release-record.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "package-inventory",
+      "state": "fixed",
+      "evidence": [
+        "package-inventory.before",
+        "package-inventory.after"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "rotation-window",
+      "state": "finding",
+      "evidence": [
+        "rotation-window.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "rollback-drill",
+      "state": "clear",
+      "evidence": [
+        "rollback-drill.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "change-ticket",
+      "state": "fixed",
+      "evidence": [
+        "change-ticket.before",
+        "change-ticket.after"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "incident-owner",
+      "state": "finding",
+      "evidence": [
+        "incident-owner.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "exercise-cadence",
+      "state": "clear",
+      "evidence": [
+        "exercise-cadence.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "contact-list",
+      "state": "fixed",
+      "evidence": [
+        "contact-list.before",
+        "contact-list.after"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "notification-sla",
+      "state": "finding",
+      "evidence": [
+        "notification-sla.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "evidence-custody",
+      "state": "clear",
+      "evidence": [
+        "evidence-custody.record"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "closure-review",
+      "state": "fixed",
+      "evidence": [
+        "closure-review.before",
+        "closure-review.after"
+      ],
+      "confidence": 0.9
+    }
+  ]
+}
