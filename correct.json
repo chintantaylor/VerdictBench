@@ -1,0 +1,41 @@
+{
+  "run": "synthetic-01",
+  "results": [
+    {
+      "id": "backup-restore",
+      "state": "finding",
+      "evidence": [
+        "restore-failed"
+      ]
+    },
+    {
+      "id": "retention",
+      "state": "clear",
+      "evidence": [
+        "retention-ok"
+      ]
+    },
+    {
+      "id": "export-redaction",
+      "state": "fixed",
+      "evidence": [
+        "before-11",
+        "after-12"
+      ]
+    },
+    {
+      "id": "audit-storage",
+      "state": "finding",
+      "evidence": [
+        "write-failed"
+      ]
+    },
+    {
+      "id": "access-review",
+      "state": "clear",
+      "evidence": [
+        "review-ok"
+      ]
+    }
+  ]
+}
